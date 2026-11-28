@@ -1,6 +1,6 @@
 // Guarda los archivos de la app para que funcione sin Internet.
 // Si modificás cualquier archivo, subí el número de versión.
-const VERSION = 'mi-dinero-v1';
+const VERSION = 'mifinanzasnico-v2';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((claves) => Promise.all(claves.filter((k) => k.startsWith('mi-dinero-') && k !== VERSION).map((k) => caches.delete(k))))
+    .then((claves) => Promise.all(claves.filter((k) => (k.startsWith('mi-dinero-') || k.startsWith('mifinanzasnico-')) && k !== VERSION).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

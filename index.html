@@ -4,15 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
-<meta name="color-scheme" content="light">
-<title>Mi Dinero</title>
+<title>MiFinanzasNico</title>
+<script>
+/* Aplica el tema antes de dibujar, para que no parpadee */
+(function () {
+  var t;
+  try { t = localStorage.getItem('mifinanzasnico-tema'); } catch (e) {}
+  if (t !== 'claro' && t !== 'oscuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+  document.documentElement.dataset.tema = t;
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><h1 id="titulo">Mi Dinero</h1></header>
+<header><h1 id="titulo">MiFinanzasNico</h1>
+  <button id="tema" type="button" data-accion="tema"></button></header>
 <p id="aviso" role="alert" hidden></p>
 <main id="pantalla"></main>
 
@@ -29,6 +38,7 @@
 </dialog>
 
 <div id="mensaje" role="status" aria-live="polite"></div>
+<input type="file" id="archivo" accept=".json,application/json" hidden>
 <noscript>Esta aplicación necesita JavaScript.</noscript>
 <script src="app.js"></script>
 </body>

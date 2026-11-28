@@ -1,5 +1,11 @@
-:root{--fondo:#f4f7f6;--tarjeta:#fff;--texto:#17302d;--suave:#5b706d;--linea:#dde7e5;
---marca:#0f766e;--verde:#15803d;--verde-claro:#e7f6ec;--rojo:#c2271d;--rojo-claro:#fdecea}
+:root{color-scheme:light;--fondo:#f4f7f6;--tarjeta:#fff;--texto:#17302d;--suave:#5b706d;--linea:#dde7e5;
+--marca:#0f766e;--acento:#0f766e;--verde:#15803d;--verde-claro:#e7f6ec;--rojo:#c2271d;--rojo-claro:#fdecea;
+--secundario:#e6efed;--seleccion:#ccece5;--aviso:#fef3c7;--toast:#17302d;--toast-texto:#fff;
+--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17}
+:root[data-tema=oscuro]{color-scheme:dark;--fondo:#0e1719;--tarjeta:#17262a;--texto:#e8f1ef;--suave:#9db3af;--linea:#2c4247;
+--marca:#0f766e;--acento:#5eead4;--verde:#4ade80;--verde-claro:#123c25;--rojo:#ff8a80;--rojo-claro:#45201f;
+--secundario:#233a3f;--seleccion:#14524b;--aviso:#4a3a0a;--toast:#e8f1ef;--toast-texto:#0e1719;
+--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{background:var(--fondo);color:var(--texto);font:16px/1.4 system-ui,Roboto,sans-serif;
@@ -7,10 +13,11 @@ padding-bottom:calc(88px + env(safe-area-inset-bottom));-webkit-tap-highlight-co
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
-header{background:var(--marca);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center}
-header h1{font-size:1.25rem}
+header{position:relative;background:var(--marca);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center}
+header h1{font-size:1.25rem;padding:0 44px;overflow-wrap:anywhere}
+#tema{position:absolute;right:8px;bottom:5px;width:48px;height:48px;border-radius:50%;font-size:1.4rem;color:#fff}
 main{max-width:560px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-#aviso{background:#fef3c7;padding:12px 16px;font-weight:600}
+#aviso{background:var(--aviso);padding:12px 16px;font-weight:600}
 .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;padding:16px;min-width:0}
 .saldo{background:var(--marca);color:#fff;border:0;text-align:center;padding:22px 16px}
 .saldo .cifra{font-size:2.4rem}
@@ -25,8 +32,8 @@ h2{font-size:1.05rem;margin-top:6px}
 background:var(--marca);color:#fff;text-align:center}
 .boton.grande{min-height:92px;font-size:1.15rem}
 .boton.grande b{display:block;font-size:1.8rem;line-height:1.1}
-.boton.ingreso{background:var(--verde)}.boton.gasto{background:var(--rojo)}
-.boton.secundario{background:#e6efed;color:var(--texto)}
+.boton.ingreso{background:#15803d}.boton.gasto{background:#c2271d}
+.boton.secundario{background:var(--secundario);color:var(--texto)}
 .boton.peligro{background:var(--rojo-claro);color:var(--rojo)}
 .lista{list-style:none;background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;overflow:hidden}
 .lista li+li{border-top:1px solid var(--linea)}
@@ -37,39 +44,60 @@ background:var(--marca);color:#fff;text-align:center}
 .vacio{text-align:center;color:var(--suave);padding:24px 16px}
 .deuda{display:grid;gap:10px}
 .deuda h3{font-size:1.1rem;overflow-wrap:anywhere}
-.estado{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:700;background:#e6efed}
+.estado{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:700;background:var(--secundario)}
 .estado.vencida{background:var(--rojo-claro);color:var(--rojo)}
 .estado.pagada{background:var(--verde-claro);color:var(--verde)}
 progress{width:100%;height:10px;accent-color:var(--verde)}
 .pestanas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pestanas button{min-height:48px;border-radius:12px;background:#e6efed;font-weight:700}
+.pestanas button{min-height:48px;border-radius:12px;background:var(--secundario);font-weight:700}
 .pestanas button[aria-pressed=true]{background:var(--marca);color:#fff}
 .periodo{display:flex;align-items:center;gap:8px;text-align:center}
 .periodo strong{flex:1}
 .periodo button{width:52px;height:52px;border-radius:14px;background:var(--tarjeta);border:1px solid var(--linea);font-size:1.5rem}
 .periodo button:disabled{opacity:.35}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--tarjeta);
 border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom);z-index:2}
 nav button{min-width:0;min-height:68px;font-size:.75rem;color:var(--suave);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button span{font-size:1.4rem;padding:0 12px;border-radius:99px}
-nav button[aria-current=page]{color:var(--marca);font-weight:800}
-nav button[aria-current=page] span{background:#ccece5}
+nav button[aria-current=page]{color:var(--acento);font-weight:800}
+nav button[aria-current=page] span{background:var(--seleccion)}
 dialog{border:0;border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;padding:20px 16px;
-background:#fff;color:var(--texto);overflow-y:auto}
+background:var(--tarjeta);color:var(--texto);overflow-y:auto}
 dialog::backdrop{background:#0008}
 form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 label,legend{font-weight:700;display:grid;gap:6px}
 fieldset{border:0;min-width:0}
 legend{margin-bottom:8px}
-input{width:100%;min-width:0;min-height:52px;border:2px solid var(--linea);border-radius:12px;padding:8px 12px;background:#fff}
+input{width:100%;min-width:0;min-height:52px;border:2px solid var(--linea);border-radius:12px;padding:8px 12px;background:var(--tarjeta)}
 input[name=monto]{font-size:1.8rem;font-weight:800}
 .opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opciones label{display:block}
 .opciones input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .opciones span{display:flex;align-items:center;justify-content:center;min-height:52px;border:2px solid var(--linea);border-radius:12px;padding:6px;text-align:center}
-.opciones input:checked+span{border-color:var(--marca);background:#ccece5}
+.opciones input:checked+span{border-color:var(--acento);background:var(--seleccion)}
 .opciones input:focus-visible+span{outline:3px solid #f59e0b}
 .error{color:var(--rojo);font-weight:700}
 #mensaje{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:528px;margin:auto;
-background:#17302d;color:#fff;border-radius:12px;padding:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
+background:var(--toast);color:var(--toast-texto);border-radius:12px;padding:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
 #mensaje.visible{opacity:1}
+
+/* Gráfico circular de gastos */
+.grafico{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.grafico svg{display:block;width:100%;max-width:260px;margin:auto}
+.porcion{fill:var(--color);stroke:var(--tarjeta);stroke-width:2;cursor:pointer;transition:opacity .2s}
+.grafico svg text{fill:var(--texto);text-anchor:middle}
+.leyenda{list-style:none}
+.leyenda li+li{border-top:1px solid var(--linea)}
+.leyenda button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;column-gap:10px;width:100%;min-height:56px;padding:8px 4px;text-align:left;border-radius:8px}
+.leyenda i{width:16px;height:16px;border-radius:4px;background:var(--color)}
+.leyenda small{display:block;color:var(--suave)}
+.leyenda b{font-size:1.15rem}
+.leyenda button[aria-pressed=true]{background:var(--secundario)}
+.grafico.eligiendo .porcion:not(.elegida){opacity:.3}
+.respaldo{display:grid;gap:10px}
+
+/* Cambio de vista */
+@keyframes entrar{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+main.entra{animation:entrar .28s ease-out}
+body,.tarjeta,.lista,nav{transition:background-color .25s,color .25s,border-color .25s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

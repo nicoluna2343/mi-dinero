@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mi Dinero",
-  "short_name": "Mi Dinero",
+  "name": "MiFinanzasNico",
+  "short_name": "MiFinanzasNico",
   "description": "Finanzas personales: ingresos, gastos, deudas y resumen.",
   "lang": "es",
   "start_url": "./",

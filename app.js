@@ -1,12 +1,15 @@
 'use strict';
 
 /* ───────── Configuración ───────── */
-const CLAVE = 'mi-dinero-datos';
+const CLAVE = 'mi-dinero-datos'; // no cambiar: conserva los datos de la versión 1
 const CATEGORIAS = {
   ingreso: ['Uber', 'Didi', 'Otro trabajo', 'Otro ingreso'],
   gasto: ['Combustible', 'Comida', 'Compras', 'Salidas', 'Otros']
 };
 const PAGO_DEUDA = 'Pago de deuda';
+const CLAVE_TEMA = 'mifinanzasnico-tema';
+// Cada categoría de gasto tiene siempre el mismo color
+const ORDEN_GASTOS = [...CATEGORIAS.gasto, PAGO_DEUDA];
 const MONTO_MAXIMO = 99999999999; // en centavos
 
 /* ───────── Datos ─────────
@@ -99,6 +102,153 @@ function rango(tipo, base) {
   return [new Date(base.getFullYear(), base.getMonth(), 1), new Date(base.getFullYear(), base.getMonth() + 1, 0)];
 }
 
+/* ───────── Gráfico circular ───────── */
+// Porcentajes enteros que siempre suman 100 (método del resto mayor)
+function porcentajes(valores) {
+  const total = valores.reduce((s, v) => s + v, 0);
+  const exactos = valores.map((v) => (v * 100) / total);
+  const enteros = exactos.map(Math.floor);
+  const faltan = 100 - enteros.reduce((s, v) => s + v, 0);
+  exactos.map((v, i) => [v - enteros[i], i]).sort((a, b) => b[0] - a[0])
+    .slice(0, faltan).forEach(([, i]) => { enteros[i] += 1; });
+  return enteros;
+}
+
+const textoCentro = (arriba, valor) => {
+  const monto = dinero(valor);
+  const letra = Math.min(22, Math.floor(165 / monto.length));
+  return `<text x="100" y="92" font-size="12">${esc(arriba)}</text>
+    <text x="100" y="116" font-size="${letra}" font-weight="800">${monto}</text>`;
+};
+
+function graficoGastos(lista) {
+  const gastos = lista.filter((m) => m.tipo === 'gasto');
+  if (!gastos.length) return '';
+  const partes = ORDEN_GASTOS.map((nombre, i) => ({
+    nombre, color: `var(--c${i + 1})`,
+    valor: gastos.filter((m) => m.categoria === nombre).reduce((s, m) => s + m.monto, 0)
+  })).filter((p) => p.valor > 0);
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  const enteros = porcentajes(partes.map((p) => p.valor));
+  partes.forEach((p, i) => { p.porciento = enteros[i] ? `${enteros[i]}%` : '<1%'; });
+
+  const punto = (radio, giro) => {
+    const a = giro * 2 * Math.PI - Math.PI / 2;
+    return `${(100 + radio * Math.cos(a)).toFixed(3)} ${(100 + radio * Math.sin(a)).toFixed(3)}`;
+  };
+  let inicio = 0;
+  const porciones = partes.map((p, i) => {
+    const fin = inicio + p.valor / total;
+    const atributos = `class="porcion" data-porcion="${i}" style="--color:${p.color}"`;
+    let forma;
+    if (partes.length === 1) { // un solo gasto: anillo completo
+      forma = `<path ${atributos} fill-rule="evenodd" d="M100 2a98 98 0 1 1 0 196a98 98 0 1 1 0-196ZM100 38a62 62 0 1 1 0 124a62 62 0 1 1 0-124Z"/>`;
+    } else {
+      const grande = fin - inicio > 0.5 ? 1 : 0;
+      forma = `<path ${atributos} d="M${punto(98, inicio)}A98 98 0 ${grande} 1 ${punto(98, fin)}L${punto(62, fin)}A62 62 0 ${grande} 0 ${punto(62, inicio)}Z"/>`;
+    }
+    inicio = fin;
+    return forma;
+  }).join('');
+
+  return `<h2>En qué se fue</h2>
+    <section class="tarjeta grafico" data-total="${total}">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Gráfico circular de gastos: ${partes.map((p) => `${p.nombre} ${esc(p.porciento)}`).join(', ')}">
+        ${porciones}<g class="centro">${textoCentro('Total gastado', total)}</g></svg>
+      <ul class="leyenda">${partes.map((p, i) => `
+        <li><button data-porcion="${i}" data-nombre="${p.nombre}" data-valor="${p.valor}" data-porciento="${esc(p.porciento)}" aria-pressed="false" style="--color:${p.color}">
+          <i aria-hidden="true"></i><span>${p.nombre}<small>${dinero(p.valor)}</small></span><b>${esc(p.porciento)}</b></button></li>`).join('')}</ul>
+    </section>`;
+}
+
+// Al tocar una porción o su nombre, se resalta; al tocarla otra vez, vuelve el total
+function elegirPorcion(indice) {
+  const caja = $('.grafico');
+  const boton = caja.querySelector(`button[data-porcion="${indice}"]`);
+  const activar = boton.getAttribute('aria-pressed') !== 'true';
+  caja.classList.toggle('eligiendo', activar);
+  caja.querySelectorAll('button[data-porcion]').forEach((b) => b.setAttribute('aria-pressed', String(activar && b === boton)));
+  caja.querySelectorAll('.porcion').forEach((p) => p.classList.toggle('elegida', activar && p.dataset.porcion === indice));
+  caja.querySelector('.centro').innerHTML = activar
+    ? textoCentro(`${boton.dataset.nombre} · ${boton.dataset.porciento}`, Number(boton.dataset.valor))
+    : textoCentro('Total gastado', Number(caja.dataset.total));
+}
+
+/* ───────── Copia de seguridad ───────── */
+function exportar() {
+  if (bloqueado) return avisar('No se pueden leer los datos', false);
+  const copia = { app: 'MiFinanzasNico', formato: 1, exportado: new Date().toISOString(), datos };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = `MiFinanzasNico-respaldo-${hoy()}.json`;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  avisar('Copia creada. Revisá tus Descargas');
+}
+
+// Revisa todo el archivo antes de aceptarlo. Si algo está mal, lanza un error.
+function validarCopia(contenido) {
+  const origen = contenido && contenido.app === 'MiFinanzasNico' && contenido.formato === 1 ? contenido.datos : null;
+  const exigir = (condicion) => { if (!condicion) throw new Error('copia no válida'); };
+  exigir(origen && Array.isArray(origen.movimientos) && Array.isArray(origen.deudas));
+  const esId = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
+  const esMonto = (v) => Number.isInteger(v) && v > 0 && v <= MONTO_MAXIMO;
+  const esFecha = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && aTexto(aFecha(v)) === v;
+  const esTexto = (v) => typeof v === 'string' && v.length <= 200;
+  const sinRepetir = (lista) => exigir(new Set(lista.map((x) => x.id)).size === lista.length);
+
+  const movimientos = origen.movimientos.map((m) => {
+    exigir(m && esId(m.id) && (m.tipo === 'ingreso' || m.tipo === 'gasto') && esMonto(m.monto) && esFecha(m.fecha));
+    const esPago = m.deudaId !== undefined;
+    exigir(esPago ? m.tipo === 'gasto' && esId(m.deudaId) && m.categoria === PAGO_DEUDA : CATEGORIAS[m.tipo].includes(m.categoria));
+    exigir(esTexto(m.nota) && Number.isFinite(m.creado));
+    const limpio = { id: m.id, tipo: m.tipo, monto: m.monto, categoria: m.categoria, fecha: m.fecha, nota: m.nota, creado: m.creado };
+    if (esPago) limpio.deudaId = m.deudaId;
+    return limpio;
+  });
+  const deudas = origen.deudas.map((x) => {
+    exigir(x && esId(x.id) && esTexto(x.nombre) && x.nombre && esMonto(x.monto) && (x.vence === '' || esFecha(x.vence)));
+    return { id: x.id, nombre: x.nombre, monto: x.monto, vence: x.vence };
+  });
+  sinRepetir(movimientos);
+  sinRepetir(deudas);
+  return { version: 1, movimientos, deudas };
+}
+
+async function importar(archivo) {
+  let nuevos;
+  try {
+    if (archivo.size > 5 * 1024 * 1024) throw new Error('muy grande');
+    nuevos = validarCopia(JSON.parse(await archivo.text()));
+  } catch (e) {
+    alert('Ese archivo no es una copia válida de MiFinanzasNico. Tus datos no se modificaron.');
+    return;
+  }
+  const cuenta = (d) => `${d.movimientos.length} movimientos y ${d.deudas.length} deudas`;
+  if (!confirm(`La copia tiene ${cuenta(nuevos)}.\n\nVa a REEMPLAZAR lo que hay ahora (${cuenta(datos)}). ¿Continuar?`)) return;
+  if (!guardar((d) => Object.assign(d, nuevos))) { alert('No se pudo guardar la copia. Tus datos no se modificaron.'); return; }
+  dibujar();
+  avisar('Copia importada');
+}
+
+/* ───────── Tema claro u oscuro ───────── */
+function aplicarTema(tema) {
+  const oscuro = tema === 'oscuro';
+  document.documentElement.dataset.tema = tema;
+  $('meta[name=theme-color]').content = oscuro ? '#0b4f4a' : '#0f766e';
+  const boton = $('#tema');
+  boton.textContent = oscuro ? '☀️' : '🌙';
+  boton.setAttribute('aria-label', oscuro ? 'Activar modo claro' : 'Activar modo oscuro');
+}
+function cambiarTema() {
+  const tema = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro';
+  aplicarTema(tema);
+  try { localStorage.setItem(CLAVE_TEMA, tema); } catch (e) { /* solo no se recuerda */ }
+}
+
 /* ───────── Pantallas ───────── */
 let vista = 'inicio';
 let periodo = 'dia';
@@ -138,6 +288,12 @@ const pantallas = {
       ${deuda ? tarjeta('Deudas pendientes (no se restan del saldo hasta que pagues)', deuda) : ''}
       <h2>Últimos movimientos</h2>
       ${listaMovimientos(recientes(datos.movimientos).slice(0, 5), 'Todavía no hay movimientos. Tocá un botón de arriba para empezar.')}
+      <h2>Copia de seguridad</h2>
+      <section class="tarjeta respaldo">
+        <p class="etiqueta">Exportá una copia seguido y guardala fuera del celular.</p>
+        <button class="boton" data-accion="exportar">⬇️ Exportar datos (JSON)</button>
+        <button class="boton secundario" data-accion="importar">⬆️ Importar copia</button>
+      </section>
       ${instalador ? '<button class="boton secundario" data-accion="instalar">📲 Instalar en este celular</button>' : ''}`;
   },
   ingresos() { return pantallaTipo('ingreso'); },
@@ -181,7 +337,7 @@ const pantallas = {
       <div class="dos">${tarjeta('Ingresé', t.ingresos, 'verde')}${tarjeta('Gasté', t.gastos, 'rojo')}</div>
       ${tarjeta(t.balance < 0 ? 'Gasté de más (no hubo ahorro)' : 'Ahorré', Math.abs(t.balance), t.balance < 0 ? 'rojo' : 'verde')}
       ${porCategoria('ingreso', 'De dónde vino')}
-      ${porCategoria('gasto', 'En qué se fue')}
+      ${graficoGastos(lista)}
       ${lista.length ? '' : '<p class="tarjeta vacio">No hay movimientos en este período.</p>'}`;
   }
 };
@@ -219,7 +375,7 @@ function tarjetaDeuda(x) {
 }
 
 function dibujar() {
-  const titulos = { inicio: 'Mi Dinero', ingresos: 'Ingresos', gastos: 'Gastos', deudas: 'Deudas', resumen: 'Resumen' };
+  const titulos = { inicio: 'MiFinanzasNico', ingresos: 'Ingresos', gastos: 'Gastos', deudas: 'Deudas', resumen: 'Resumen' };
   $('#titulo').textContent = titulos[vista];
   $('#pantalla').innerHTML = pantallas[vista]();
   document.querySelectorAll('nav button').forEach((b) =>
@@ -346,9 +502,9 @@ function formularioPago(deuda) {
 
 /* ───────── Mensajes ───────── */
 let reloj;
-function avisar(texto) {
+function avisar(texto, exito = true) {
   const m = $('#mensaje');
-  m.textContent = '✓ ' + texto;
+  m.textContent = (exito ? '✓ ' : '⚠ ') + texto;
   m.classList.add('visible');
   clearTimeout(reloj);
   reloj = setTimeout(() => m.classList.remove('visible'), 2200);
@@ -367,6 +523,9 @@ const acciones = {
   anterior: () => mover(-1),
   siguiente: () => mover(1),
   'ver-mas': () => { limite += 50; dibujar(); },
+  tema: cambiarTema,
+  exportar,
+  importar: () => { if (bloqueado) return avisar('No se pueden leer los datos', false); $('#archivo').value = ''; $('#archivo').click(); },
   instalar: async () => { if (!instalador) return; instalador.prompt(); await instalador.userChoice; instalador = null; dibujar(); }
 };
 
@@ -377,12 +536,29 @@ function mover(sentido) {
   dibujar();
 }
 
+function irA(nueva) {
+  const cambia = nueva !== vista;
+  vista = nueva; limite = 50; referencia = new Date();
+  dibujar();
+  scrollTo(0, 0);
+  if (!cambia) return;
+  const main = $('#pantalla');
+  main.classList.remove('entra');
+  void main.offsetWidth; // reinicia la animación
+  main.classList.add('entra');
+}
+
 document.addEventListener('click', (e) => {
+  const porcion = e.target.closest('[data-porcion]');
+  if (porcion) return elegirPorcion(porcion.dataset.porcion);
   const boton = e.target.closest('button');
   if (!boton) return;
-  if (boton.dataset.ir) { vista = boton.dataset.ir; limite = 50; referencia = new Date(); dibujar(); scrollTo(0, 0); }
+  if (boton.dataset.ir) irA(boton.dataset.ir);
   else if (boton.dataset.accion) acciones[boton.dataset.accion](boton.dataset.id);
 });
+
+$('#archivo').addEventListener('change', (e) => { if (e.target.files[0]) importar(e.target.files[0]); });
+$('#pantalla').addEventListener('animationend', (e) => e.currentTarget.classList.remove('entra'));
 
 formulario.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -395,6 +571,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !d
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalador = e; dibujar(); });
 window.addEventListener('appinstalled', () => { instalador = null; dibujar(); });
 
+aplicarTema(document.documentElement.dataset.tema);
 cargar();
 dibujar();
 
